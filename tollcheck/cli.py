@@ -1,4 +1,4 @@
-"""Command line: tollcheck load START END"""
+"""Command line: tollcheck load START END, then tollcheck report"""
 
 import argparse
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from . import source, store
+from . import reconcile, source, store
 
 
 def days(start: date, end: date) -> list[date]:
@@ -41,7 +41,14 @@ def main(argv=None) -> int:
     p.add_argument("start", type=date.fromisoformat)
     p.add_argument("end", type=date.fromisoformat)
     p.add_argument("--refresh", action="store_true", help="download days again even if already loaded")
+    commands.add_parser("report", help="show where the two counts disagree, by bridge")
     args = parser.parse_args(argv)
+
+    if args.command == "report":
+        with store.connect(args.db) as db:
+            print(reconcile.report(db))
+        return 0
+
     if args.end < args.start:
         parser.error("END is before START")
 
