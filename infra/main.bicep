@@ -45,10 +45,13 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'tollcheck-env'
   location: location
   properties: {
+    // Azure now defaults to 'Express', which cannot run scheduled jobs.
+    environmentMode: 'WorkloadProfiles'
+    workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }] // pay per use, no base fee
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
@@ -59,7 +62,7 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-resource job 'Microsoft.App/jobs@2024-03-01' = {
+resource job 'Microsoft.App/jobs@2026-07-01' = {
   name: 'tollcheck-sync'
   location: location
   identity: { type: 'SystemAssigned' }
