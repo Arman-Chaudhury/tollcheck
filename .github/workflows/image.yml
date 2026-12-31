@@ -1,0 +1,21 @@
+name: Image
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ghcr.io/arman-chaudhury/tollcheck:${{ github.sha }} --label org.opencontainers.image.source=https://github.com/${{ github.repository }} .
+      - run: docker run --rm ghcr.io/arman-chaudhury/tollcheck:${{ github.sha }} --help
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker push ghcr.io/arman-chaudhury/tollcheck:${{ github.sha }}
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          docker tag ghcr.io/arman-chaudhury/tollcheck:${{ github.sha }} ghcr.io/arman-chaudhury/tollcheck:latest
+          docker push ghcr.io/arman-chaudhury/tollcheck:latest
