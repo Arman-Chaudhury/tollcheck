@@ -69,6 +69,29 @@ the reconciled one is in New York time. Joining on it lines 8am up with 3am or
 4am. tollcheck uses the `date` and `hour` columns, which are New York time in
 both.
 
+## Running on Azure
+
+A scheduled job runs every Monday. It downloads any of the last 30 preliminary
+days that are missing, saves each day as a Parquet file in an Azure Data Lake,
+and writes a fresh report to `reports/latest.txt`. Days already in the lake are
+never downloaded again. The final counts stop at the end of 2024, so the report
+still covers March 2024, the month with both counts.
+
+`infra/main.bicep` describes all of it. The job signs in with its own identity,
+so there are no keys or passwords.
+
+```
+az group create -n tollcheck -l northcentralus
+az deployment group create -g tollcheck -f infra/main.bicep
+az containerapp job start -g tollcheck -n tollcheck-sync
+```
+
+The same command works with a plain folder, no Azure needed:
+
+```
+tollcheck sync --lake data/lake --recent 7
+```
+
 ## Data
 
 | Dataset | ID | Covers |
