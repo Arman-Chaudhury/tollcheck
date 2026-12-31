@@ -29,6 +29,12 @@ def fetch_day(client: httpx.Client, dataset: str, day: date, attempts: int = 4, 
     return rows
 
 
+def latest_day(client: httpx.Client, dataset: str, attempts: int = 4, pause: float = 1.0) -> date:
+    """The most recent day the MTA has published."""
+    rows = _get(client, URL.format(DATASETS[dataset]), {"$select": "max(date) AS last"}, attempts, pause)
+    return date.fromisoformat(rows[0]["last"][:10])
+
+
 def _get(client, url, params, attempts, pause):
     for attempt in range(1, attempts + 1):
         try:

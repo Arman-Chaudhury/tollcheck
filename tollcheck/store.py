@@ -52,5 +52,21 @@ def save_day(db, dataset: str, day: date, rows: list[dict]) -> int:
     return crossings
 
 
+def restore_day(db, dataset: str, day: date, parquet: Path) -> None:
+    """Load one day back from a file that save_day's data was written to."""
+    if dataset not in COLUMNS:
+        raise KeyError(dataset)
+    db.begin()
+    try:
+        db.execute(f"DELETE FROM {dataset} WHERE crossing_date = ?", [day])
+        db.execute(f"INSERT INTO {dataset} BY NAME SELECT * FROM read_parquet(?)", [str(parquet)])
+        db.execute(f"""INSERT OR REPLACE INTO loads (dataset, day, row_count, crossings)
+                       SELECT ?, ?, count(*), sum(crossings) FROM {dataset} WHERE crossing_date = ?""", [dataset, day, day])
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
 def loaded_days(db, dataset: str) -> set[date]:
     return {d for (d,) in db.execute("SELECT day FROM loads WHERE dataset = ?", [dataset]).fetchall()}
